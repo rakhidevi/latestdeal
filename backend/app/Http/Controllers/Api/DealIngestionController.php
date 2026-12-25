@@ -243,9 +243,9 @@ class DealIngestionController
             $candidateBrand = trim($validated['brand']);
             $lowerCandidate = strtolower($candidateBrand);
             $disallowedBrands = [
-                'amazon', 'amazon.in', 'amazon in', 'amazon.com', 
-                'flipkart', 'flipkart.com', 
-                'myntra', 'ajio', 'meesho', 'tata cliq', 
+                'amazon', 'amazon.in', 'amazon in', 'amazon india', 'amazon.com',
+                'flipkart', 'flipkart.com',
+                'myntra', 'ajio', 'meesho', 'croma', 'reliance digital', 'tata cliq',
                 'unknown', 'generic', 'n/a', 'na', 'none'
             ];
             if (!in_array($lowerCandidate, $disallowedBrands)) {
@@ -442,6 +442,22 @@ class DealIngestionController
     /**
      * Marks a deal as expired. Called by the Python Worker.
      */
+    /**
+     * Returns a batch of active deals for the Python Worker's expiry checker.
+     */
+    public function activeDeals()
+    {
+        $deals = Deal::where('status', 'active')
+            ->select('id', 'url', 'canonical_url', 'discounted_price', 'original_price', 'updated_at')
+            ->orderBy('updated_at', 'asc')
+            ->limit(100)
+            ->get();
+
+        return response()->json([
+            'deals' => $deals
+        ]);
+    }
+
     public function expire(Deal $deal)
     {
         $deal->update(['status' => 'expired']);

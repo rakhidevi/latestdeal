@@ -8,11 +8,17 @@
     @hasSection('meta')
         @yield('meta')
     @else
-        <title>LatestDeal - Discover the Best Verified Deals Worldwide</title>
-        <meta name="description" content="LatestDeal is your autonomous global deal discovery engine. We scour the web to find the best discounts, offers, and coupons so you never pay full price.">
+        @php
+            $fallbackTitle = html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES, 'UTF-8');
+            $resolvedTitle = $fallbackTitle !== ''
+                ? (str_contains(strtolower($fallbackTitle), 'latestdeal') ? $fallbackTitle : $fallbackTitle . ' | LatestDeal')
+                : 'LatestDeal - Discover the Best Verified Deals in India';
+        @endphp
+        <title>{{ $resolvedTitle }}</title>
+        <meta name="description" content="LatestDeal is your autonomous deal discovery engine. We scour trusted stores to find verified discounts, offers, and coupons so you never pay full price.">
         <link rel="canonical" href="{{ url()->current() }}">
-        <meta property="og:title" content="LatestDeal - Discover the Best Verified Deals Worldwide">
-        <meta property="og:description" content="LatestDeal is your autonomous global deal discovery engine. We scour the web to find the best discounts, offers, and coupons.">
+        <meta property="og:title" content="{{ $resolvedTitle }}">
+        <meta property="og:description" content="LatestDeal is your autonomous deal discovery engine. We scour trusted stores to find verified discounts, offers, and coupons.">
         <meta property="og:url" content="{{ url()->current() }}">
         <meta property="og:type" content="website">
         <meta property="og:image" content="{{ asset('/images/logo.png') }}">
@@ -23,106 +29,9 @@
     <!-- Lottie Web Animation Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
 
-    <!-- Instant Preloader & Core Theme Styles -->
+    <!-- Subtle non-blocking theme styles (no full-screen splash overlay on navigation) -->
     <style>
-        body:not(.loaded) {
-            overflow: hidden !important;
-        }
-        #page-preloader {
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            bottom: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
-            background-color: #ffffff !important;
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            justify-content: center !important;
-            z-index: 9999999 !important;
-            opacity: 1 !important;
-            visibility: visible !important;
-            transition: opacity 0.35s ease, visibility 0.35s ease !important;
-        }
-        html.dark #page-preloader {
-            background-color: #020617 !important;
-        }
-        #page-preloader.preloader-hidden,
-        #page-preloader.preloader-hidden * {
-            opacity: 0 !important;
-            visibility: hidden !important;
-            pointer-events: none !important;
-            display: none !important;
-        }
-        .preloader-content {
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            justify-content: center !important;
-            text-align: center !important;
-        }
-        .preloader-logo-wrap {
-            margin-bottom: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            animation: preloaderPulse 1.8s ease-in-out infinite;
-        }
-        .preloader-brand-logo {
-            height: 54px !important;
-            max-height: 54px !important;
-            width: auto !important;
-            max-width: 280px !important;
-            object-fit: contain !important;
-        }
-        html.dark .preloader-logo-dark { display: block !important; }
-        html.dark .preloader-logo-light { display: none !important; }
-        html:not(.dark) .preloader-logo-dark { display: none !important; }
-        html:not(.dark) .preloader-logo-light { display: block !important; }
-
-        @keyframes preloaderPulse {
-            0%, 100% { transform: scale(0.96); opacity: 0.88; }
-            50% { transform: scale(1.05); opacity: 1; filter: drop-shadow(0 0 18px rgba(239, 68, 68, 0.35)); }
-        }
-
-        .preloader-progress-track {
-            margin-top: 14px;
-            width: 140px;
-            height: 4px;
-            background: rgba(239, 68, 68, 0.15);
-            border-radius: 999px;
-            overflow: hidden;
-            position: relative;
-        }
-        .preloader-progress-bar {
-            position: absolute;
-            top: 0;
-            left: 0;
-            height: 100%;
-            width: 45%;
-            background: linear-gradient(90deg, #ef4444, #f87171, #ef4444);
-            border-radius: 999px;
-            animation: preloaderSlide 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-        }
-        .preloader-text {
-            margin-top: 10px;
-            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-            font-size: 11px;
-            font-weight: 700;
-            color: #64748b;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-        }
-        html.dark .preloader-text {
-            color: #94a3b8;
-        }
-
-        @keyframes preloaderSlide {
-            0% { left: -45%; }
-            100% { left: 100%; }
-        }
+        #page-preloader { display: none !important; }
     </style>
     <script>
         // Instant theme application to prevent FOUC & dark mode white flashes
@@ -173,7 +82,7 @@
     ]
     </script>
 
-    @if(config('services.google.adsense_id'))
+    @if(app()->environment('production') && config('services.google.adsense_id'))
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ config('services.google.adsense_id') }}" crossorigin="anonymous"></script>
     @endif
 
@@ -464,10 +373,10 @@
                         this.searchResults = [];
                     }
                 } 
-            }" @mouseenter="megaHover = true" @mouseleave="megaHover = false" class="relative">
+            }" @mouseenter="megaHover = true" @mouseleave="megaHover = false" @keydown.escape.window="megaPinned = false; megaHover = false" class="relative">
                 
-                <!-- Explore Deals Trigger (Hover or Click to Pin) -->
-                <div @click="megaPinned = !megaPinned" class="py-4 px-4 cursor-pointer flex items-center gap-1.5 hover:text-red-600 dark:hover:text-red-400 transition select-none">
+                <!-- Explore Deals Trigger (Hover or Click to Pin/Close) -->
+                <div @click="if (megaPinned) { megaPinned = false; megaHover = false; } else { megaPinned = true; }" role="button" tabindex="0" :aria-expanded="(megaPinned || megaHover).toString()" @keydown.enter.prevent="megaPinned = !megaPinned; if (!megaPinned) megaHover = false;" class="py-4 px-4 cursor-pointer flex items-center gap-1.5 hover:text-red-600 dark:hover:text-red-400 transition select-none">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     <span>Explore Deals</span>
                     <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-180 text-red-600': megaPinned || megaHover }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -476,15 +385,14 @@
                     </template>
                 </div>
             
-            <!-- Mega Menu Dropdown Panel (with Hover Bridge pt-2) -->
-            <div x-cloak x-show="megaPinned || megaHover" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95 -translate-y-2" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100 translate-y-0" x-transition:leave-end="opacity-0 scale-95 -translate-y-2" @click.outside="megaPinned = false" class="absolute top-full left-1/2 -translate-x-1/2 w-[1060px] bg-white dark:bg-slate-900 rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.25)] border border-gray-100 dark:border-slate-800 p-7">
+            <!-- Mega Menu Dropdown Panel -->
+            <div x-cloak x-show="megaPinned || megaHover" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95 -translate-y-2" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100 translate-y-0" x-transition:leave-end="opacity-0 scale-95 -translate-y-2" @click.outside="megaPinned = false" class="fixed top-[68px] left-1/2 -translate-x-1/2 w-[min(1040px,calc(100vw-2rem))] bg-white dark:bg-slate-900 rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] border border-gray-100 dark:border-slate-800 p-5 z-50">
                 
-                <!-- 1. Dominant Search Header + 3. Dynamic Ticker + 5. Popular Searches + 6. Live Search Autocomplete Popover -->
-                <div class="mb-6 pb-5 border-b border-gray-100 dark:border-slate-800">
-                    <div class="flex items-center justify-between gap-4 mb-3 relative">
-                        <!-- Search Form (15-20% Taller & Dominant) -->
+                <!-- 1. Compact Search Header + Dynamic Ticker + Popular Searches -->
+                <div class="mb-4 pb-4 border-b border-gray-100 dark:border-slate-800">
+                    <div class="flex items-center justify-between gap-4 mb-2.5 relative">
                         <form action="/" method="GET" class="relative flex-1">
-                            <input type="text" name="search" x-model="searchQuery" @input.debounce.250ms="fetchSuggestions()" placeholder="🔍 Search deals, products, brands, or categories (e.g. 'Samsung', 'Laptop')..." class="w-full text-base bg-gray-50 dark:bg-slate-800/90 text-gray-900 dark:text-white border-2 border-gray-200 dark:border-slate-700 rounded-xl pl-5 pr-12 py-3.5 outline-none focus:ring-4 focus:ring-red-500/20 focus:border-red-500 transition shadow-inner font-medium">
+                            <input type="text" name="search" x-model="searchQuery" @input.debounce.250ms="fetchSuggestions()" placeholder="🔍 Search deals, products, brands, or categories (e.g. 'Samsung', 'Laptop')..." class="w-full text-sm bg-gray-50 dark:bg-slate-800/90 text-gray-900 dark:text-white border border-gray-200 dark:border-slate-700 rounded-xl pl-4 pr-11 py-2.5 outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition shadow-inner font-medium">
                             <button type="submit" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-600 transition p-1">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                             </button>
@@ -568,15 +476,15 @@
                     <!-- Popular Searches Chips -->
                     <div class="flex items-center gap-2 text-xs">
                         <span class="font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider text-[10px]">Popular:</span>
-                        <a href="/?q=Laptop" class="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 px-2.5 py-1 rounded-md font-medium hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition">Laptop</a>
                         <a href="/?q=iPhone" class="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 px-2.5 py-1 rounded-md font-medium hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition">iPhone</a>
+                        <a href="/?q=Samsung" class="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 px-2.5 py-1 rounded-md font-medium hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition">Samsung</a>
                         <a href="/?q=Headphones" class="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 px-2.5 py-1 rounded-md font-medium hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition">Headphones</a>
-                        <a href="/?q=Mattress" class="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 px-2.5 py-1 rounded-md font-medium hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition">Mattress</a>
-                        <a href="/?q=Juicer" class="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 px-2.5 py-1 rounded-md font-medium hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition">Juicer</a>
+                        <a href="/?q=Earbuds" class="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 px-2.5 py-1 rounded-md font-medium hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition">Earbuds</a>
+                        <a href="/?q=Shoes" class="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 px-2.5 py-1 rounded-md font-medium hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 transition">Shoes</a>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-5 gap-7">
+                <div class="grid grid-cols-[1.35fr_0.95fr_1fr_1fr_0.95fr] gap-5">
                     <!-- Shop by Category (with Icons & View All) -->
                     <div class="col-span-1 flex flex-col justify-between">
                         <div>
@@ -696,9 +604,11 @@
                             <li><a href="/?tag=trending" class="text-gray-600 dark:text-slate-300 hover:text-orange-600 text-[13px] font-medium transition flex items-center gap-2 py-1 px-1.5 hover:bg-gray-50 dark:hover:bg-slate-800/60 rounded-lg">🔥 Trending Today</a></li>
                             <li><a href="/?tag=ai-picks" class="text-gray-600 dark:text-slate-300 hover:text-orange-600 text-[13px] font-medium transition flex items-center gap-2 py-1 px-1.5 hover:bg-gray-50 dark:hover:bg-slate-800/60 rounded-lg">🤖 AI Recommendations</a></li>
                             <li><a href="/?sort=discount" class="text-gray-600 dark:text-slate-300 hover:text-orange-600 text-[13px] font-medium transition flex items-center gap-2 py-1 px-1.5 hover:bg-gray-50 dark:hover:bg-slate-800/60 rounded-lg">⭐ Best Value Deals</a></li>
-                            <li><a href="/?q=Flash" class="text-gray-600 dark:text-slate-300 hover:text-red-600 text-[13px] font-medium transition flex items-center gap-2 py-1 px-1.5 hover:bg-gray-50 dark:hover:bg-slate-800/60 rounded-lg">⚡ Flash Sales</a></li>
-                            <li><a href="{{ route('directory.categories') }}" class="text-gray-600 dark:text-slate-300 hover:text-red-600 text-[13px] font-medium transition flex items-center gap-2 py-1 px-1.5 hover:bg-gray-50 dark:hover:bg-slate-800/60 rounded-lg">🎫 Active Categories</a></li>
-                            <li><a href="/categories/courses-education" class="text-gray-600 dark:text-slate-300 hover:text-blue-600 text-[13px] font-medium transition flex items-center gap-2 py-1 px-1.5 hover:bg-gray-50 dark:hover:bg-slate-800/60 rounded-lg">🎓 Free Courses</a></li>
+                            <li><a href="/?tag=flash-sales" class="text-gray-600 dark:text-slate-300 hover:text-red-600 text-[13px] font-medium transition flex items-center gap-2 py-1 px-1.5 hover:bg-gray-50 dark:hover:bg-slate-800/60 rounded-lg">⚡ Flash Sales</a></li>
+                            <li><a href="/?tag=coupons" class="text-gray-600 dark:text-slate-300 hover:text-blue-600 text-[13px] font-medium transition flex items-center gap-2 py-1 px-1.5 hover:bg-gray-50 dark:hover:bg-slate-800/60 rounded-lg">🎫 Coupon Deals</a></li>
+                            @if(isset($nav['categories']) && $nav['categories']->contains(fn($c) => $c->slug === 'courses-education' && ($c->deal_count ?? 0) > 0))
+                                <li><a href="/categories/courses-education" class="text-gray-600 dark:text-slate-300 hover:text-blue-600 text-[13px] font-medium transition flex items-center gap-2 py-1 px-1.5 hover:bg-gray-50 dark:hover:bg-slate-800/60 rounded-lg">🎓 Free Courses</a></li>
+                            @endif
                         </ul>
                     </div>
 
@@ -857,7 +767,7 @@
         <div class="mb-4">
             <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-slate-500 mb-2">🔥 Quick Actions</div>
             <div class="grid grid-cols-2 gap-2 text-xs font-semibold">
-                <a href="/?sort=discount" class="flex items-center gap-2 p-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-100 dark:border-red-900/30">
+                <a href="/?sort=newest" class="flex items-center gap-2 p-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-100 dark:border-red-900/30">
                     <span class="text-base">🔥</span> Today's Deals
                 </a>
                 <a href="/?tag=flash-sales" class="flex items-center gap-2 p-2.5 rounded-xl bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border border-orange-100 dark:border-orange-900/30">
@@ -970,7 +880,7 @@
                     <a href="{{ route('deals.discount', '90-off') }}" class="block py-1 text-red-600">🔥 90%+ Off</a>
                     <a href="{{ route('deals.discount', '70-89-off') }}" class="block py-1 text-emerald-600">🟢 70% – 89% Off</a>
                     <a href="{{ route('deals.discount', '50-69-off') }}" class="block py-1 text-amber-600">🟡 50% – 69% Off</a>
-                    <a href="/?max_price=500" class="block py-1 text-gray-700 dark:text-slate-300">💵 Under ₹500</a>
+                    <a href="{{ route('deals.discount', 'under-500') }}" class="block py-1 text-gray-700 dark:text-slate-300">💵 Under ₹500</a>
                 </div>
             </div>
 
@@ -1189,7 +1099,7 @@
             <div class="pt-8 border-t border-slate-200 dark:border-slate-800/80 flex flex-col md:flex-row justify-between items-center gap-4 text-xs">
                 <p>&copy; {{ date('Y') }} LatestDeal.in. All rights reserved. Operating with editorial independence.</p>
                 <p class="flex items-center gap-1.5 text-slate-400">
-                    Built with <svg class="h-3.5 w-3.5 text-red-500 fill-current" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> for smart shoppers worldwide
+                    Built with <span aria-label="love" class="text-red-500 text-sm leading-none">&hearts;</span> for smart shoppers worldwide
                 </p>
             </div>
         </div>
@@ -1202,8 +1112,8 @@
         <x-cookie-consent />
     @endif
     
-    <!-- Slide-up Theme Switcher -->
-    <div class="fixed bottom-0 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center">
+    <!-- Slide-up Theme Switcher (bottom-left corner on desktop so it never overlaps filters or mobile bottom nav) -->
+    <div class="hidden lg:flex fixed bottom-3 left-3 z-[50] flex-col items-start">
         <!-- Slide-up Panel -->
         <div x-cloak x-show="open" 
              x-transition:enter="transition ease-out duration-300" 
@@ -1262,9 +1172,9 @@
             </div>
         </div>
         
-        <!-- Toggle Arrow Button (Hidden when panel is open) -->
-        <button @click="open = true" x-show="!open" x-transition.opacity.delay.200ms class="bg-white/90 dark:bg-slate-800/90 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] border border-b-0 border-slate-200 dark:border-slate-700 rounded-t-xl px-5 py-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors backdrop-blur focus:outline-none mb-0">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"></path></svg>
+        <!-- Compact Theme Toggle Button -->
+        <button @click="open = true" x-show="!open" x-transition.opacity.delay.200ms aria-label="Theme settings" class="bg-white/95 dark:bg-slate-800/95 shadow-lg border border-slate-200 dark:border-slate-700 rounded-full p-2.5 text-slate-500 hover:text-slate-800 dark:text-slate-300 dark:hover:text-white transition-colors backdrop-blur focus:outline-none">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
         </button>
     </div>
     

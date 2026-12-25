@@ -18,7 +18,10 @@ class ApplyRanking
         if (!empty($filters['sort'])) {
             $sort = $filters['sort'];
             if ($sort === 'discount') {
-                $query->orderByRaw('(original_price - discounted_price) DESC')->orderBy('created_at', 'desc');
+                $discOrderExpr = Schema::hasColumn('deals', 'discount_percentage')
+                    ? 'IFNULL(discount_percentage, 0)'
+                    : '(CASE WHEN original_price > 0 THEN ((original_price - discounted_price) / original_price * 100) ELSE 0 END)';
+                $query->orderByRaw("{$discOrderExpr} DESC")->orderByRaw('(original_price - discounted_price) DESC');
             } elseif ($sort === 'price_asc' || $sort === 'price_low') {
                 $query->orderBy('discounted_price', 'asc')->orderBy('created_at', 'desc');
             } elseif ($sort === 'price_desc' || $sort === 'price_high') {

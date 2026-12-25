@@ -50,34 +50,86 @@ class NavigationService
         $hasBrandCount = $hasBrandsTable && \Illuminate\Support\Facades\Schema::hasColumn('brands', 'deal_count');
         $hasMercCount = $hasMerchantsTable && \Illuminate\Support\Facades\Schema::hasColumn('merchants', 'deal_count');
 
+        $disallowedBrandNames = [
+            'amazon', 'amazon.in', 'amazon india', 'amazon.com',
+            'flipkart', 'flipkart.com', 'myntra', 'ajio', 'meesho',
+            'croma', 'reliance digital', 'tata cliq',
+            'unknown', 'generic', 'n/a', 'na', 'none',
+        ];
+
+        $categoryIcons = [
+            'mobiles' => '📱',
+            'mobile-phones' => '📱',
+            'smartphones' => '📱',
+            'electronics' => '💻',
+            'home-kitchen' => '🏡',
+            'sports-fitness' => '🏋️',
+            'fashion-accessories' => '👗',
+            'beauty-personal-care' => '💄',
+            'software' => '🛡️',
+            'televisions' => '📺',
+            'smart-watches' => '⌚',
+            'personal-computers' => '🖥️',
+            'gaming' => '🎮',
+            'courses-education' => '🎓',
+        ];
+
         $categories = collect();
         if ($hasCategoriesTable) {
-            $catQuery = Category::whereNotIn('slug', ['general', 'uncategorized', 'all-other-categories'])
-                ->whereNotIn('name', ['General', 'Uncategorized', 'uncategorized', 'All Other Categories']);
-            if ($hasCatCount) {
-                // Prioritize categories with deals, and exclude empty ones
-                $catQuery->where('deal_count', '>', 0)
-                    ->orderBy('deal_count', 'desc');
-            }
-            $categories = $catQuery->get();
+            $categories = Category::whereNotIn('slug', ['general', 'uncategorized', 'all-other-categories'])
+                ->whereNotIn('name', ['General', 'Uncategorized', 'uncategorized', 'All Other Categories'])
+                ->where('slug', 'NOT LIKE', '%.url%')
+                ->withCount(['deals as active_deals_count' => fn($q) => $q->publishable()->where('status', 'active')])
+                ->get()
+                ->filter(fn($c) => ($c->active_deals_count ?? 0) > 0)
+                ->map(function ($c) use ($categoryIcons) {
+                    $c->deal_count = (int) $c->active_deals_count;
+                    if (isset($categoryIcons[$c->slug])) {
+                        $c->icon = $categoryIcons[$c->slug];
+                    }
+                    return $c;
+                })
+                ->sortByDesc('deal_count')
+                ->values();
         }
 
         $brands = collect();
         if ($hasBrandsTable) {
-            $brandQuery = Brand::where('is_active', true);
-            if ($hasBrandCount) {
-                $brandQuery->orderByRaw('deal_count > 0 DESC, deal_count DESC');
-            }
-            $brands = $brandQuery->limit(20)->get();
+            $brands = Brand::where('is_active', true)
+                ->withCount(['deals as active_deals_count' => fn($q) => $q->publishable()->where('status', 'active')])
+                ->get()
+                ->filter(function ($b) use ($disallowedBrandNames) {
+                    $nameLower = strtolower(trim((string) $b->name));
+                    return ($b->active_deals_count ?? 0) > 0 && !in_array($nameLower, $disallowedBrandNames, true);
+                })
+                ->map(function ($b) {
+                    $b->deal_count = (int) $b->active_deals_count;
+                    return $b;
+                })
+                ->sortByDesc('deal_count')
+                ->take(20)
+                ->values();
         }
 
         $merchants = collect();
         if ($hasMerchantsTable) {
-            $mercQuery = Merchant::active();
-            if ($hasMercCount) {
-                $mercQuery->orderByRaw('deal_count > 0 DESC, deal_count DESC');
-            }
-            $merchants = $mercQuery->get();
+            $rawMerchants = Merchant::active()
+                ->withCount(['deals as active_deals_count' => fn($q) => $q->publishable()->where('status', 'active')])
+                ->get()
+                ->filter(fn($m) => ($m->active_deals_count ?? 0) > 0);
+
+            $merchants = $rawMerchants
+                ->groupBy(function ($m) {
+                    $k = strtolower(trim((string) $m->name));
+                    return str_contains($k, 'amazon') ? 'amazon' : $k;
+                })
+                ->map(function ($group) {
+                    $preferred = $group->first(fn($m) => str_contains(strtolower((string) $m->name), 'india')) ?? $group->first();
+                    $preferred->deal_count = (int) $group->sum('active_deals_count');
+                    return $preferred;
+                })
+                ->sortByDesc('deal_count')
+                ->values();
         }
 
         $tree = [

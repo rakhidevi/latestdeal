@@ -32,7 +32,9 @@ class FilterNormalizer
         }
 
         // 4. Merchant Normalization
-        if (!empty($rawFilters['merchant_id']) && is_numeric($rawFilters['merchant_id'])) {
+        if (!empty($rawFilters['merchant_ids']) && is_array($rawFilters['merchant_ids'])) {
+            $normalized['merchant_ids'] = array_values(array_map('intval', $rawFilters['merchant_ids']));
+        } elseif (!empty($rawFilters['merchant_id']) && is_numeric($rawFilters['merchant_id'])) {
             $normalized['merchant_id'] = (int)$rawFilters['merchant_id'];
         } else {
             $m = $rawFilters['merchant_slug'] ?? $rawFilters['merchant'] ?? null;
