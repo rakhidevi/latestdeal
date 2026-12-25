@@ -3,7 +3,7 @@
 @section('title', 'Deal Catalog Management')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6" x-data="{ selectedIds: [], toggleAll(checked) { this.selectedIds = checked ? [...document.querySelectorAll('.deal-checkbox')].map(el => el.value) : []; } }">
     <!-- Top Action Bar -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
         <div>
@@ -32,6 +32,7 @@
         <!-- Search & Sort Form -->
         <form method="GET" action="{{ route('admin.deals') }}" class="flex flex-wrap items-center gap-2 flex-1 max-w-2xl">
             <input type="hidden" name="status" value="{{ $status }}">
+            <input type="hidden" name="health" value="{{ $health ?? '' }}">
             <div class="relative flex-1 min-w-[220px]">
                 <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
                 <input type="text" name="search" value="{{ $search }}" placeholder="Search by deal title, merchant, or URL..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all shadow-sm">
@@ -93,7 +94,57 @@
                     {{ $counts['rejected'] }}
                 </span>
             </a>
+
+            <a href="{{ route('admin.deals', ['status' => 'expired']) }}" class="{{ $status === 'expired' ? 'border-red-500 text-red-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium' }} whitespace-nowrap py-3.5 px-1 border-b-2 text-sm flex items-center gap-2 transition-colors">
+                <i data-lucide="archive" class="w-4 h-4 text-slate-500"></i>
+                Expired / OOS
+                <span class="ml-1.5 {{ $status === 'expired' ? 'bg-red-50 text-red-600 font-black' : 'bg-slate-100 text-slate-700' }} py-0.5 px-2.5 rounded-full text-xs">
+                    {{ $counts['expired'] ?? 0 }}
+                </span>
+            </a>
         </nav>
+    </div>
+
+    <!-- Health Filter Pills & Bulk Action Bar -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+            @php $currHealth = $health ?? ''; @endphp
+            <a href="{{ route('admin.deals', ['status' => $status, 'search' => $search]) }}" class="px-3 py-1.5 rounded-full text-xs font-bold border transition {{ $currHealth === '' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
+                All
+            </a>
+            <a href="{{ route('admin.deals', ['status' => $status, 'health' => 'stale', 'search' => $search]) }}" class="px-3 py-1.5 rounded-full text-xs font-bold border transition {{ $currHealth === 'stale' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50' }}">
+                Stale &gt;7d ({{ $healthCounts['stale'] ?? 0 }})
+            </a>
+            <a href="{{ route('admin.deals', ['status' => $status, 'health' => 'suspicious_mrp', 'search' => $search]) }}" class="px-3 py-1.5 rounded-full text-xs font-bold border transition {{ $currHealth === 'suspicious_mrp' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-red-700 border-red-200 hover:bg-red-50' }}">
+                80%+ Off ({{ $healthCounts['suspicious_mrp'] ?? 0 }})
+            </a>
+            <a href="{{ route('admin.deals', ['status' => $status, 'health' => 'missing_image', 'search' => $search]) }}" class="px-3 py-1.5 rounded-full text-xs font-bold border transition {{ $currHealth === 'missing_image' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
+                Missing Image ({{ $healthCounts['missing_image'] ?? 0 }})
+            </a>
+            <a href="{{ route('admin.deals', ['status' => $status, 'health' => 'missing_brand', 'search' => $search]) }}" class="px-3 py-1.5 rounded-full text-xs font-bold border transition {{ $currHealth === 'missing_brand' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
+                Missing Brand ({{ $healthCounts['missing_brand'] ?? 0 }})
+            </a>
+        </div>
+
+        <form action="{{ route('admin.deals.bulk-action') }}" method="POST" class="flex flex-wrap items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm">
+            @csrf
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 mr-1 cursor-pointer">
+                <input type="checkbox" @change="toggleAll($event.target.checked)" class="rounded border-slate-300 text-red-600 focus:ring-red-500">
+                Select All (<span x-text="selectedIds.length">0</span>)
+            </label>
+            <template x-for="id in selectedIds" :key="id">
+                <input type="hidden" name="deal_ids[]" :value="id">
+            </template>
+            <select name="action" class="py-1 px-2 text-xs font-semibold border border-slate-200 rounded-lg bg-slate-50 text-slate-700">
+                <option value="expire">Mark Expired</option>
+                <option value="unpublish">Move to Pending</option>
+                <option value="publish">Publish Active</option>
+                <option value="delete">Delete Permanently</option>
+            </select>
+            <button type="submit" :disabled="selectedIds.length === 0" onclick="return confirm('Apply bulk action to selected deals?');" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 transition">
+                Apply
+            </button>
+        </form>
     </div>
 
     <!-- Deals Grid -->
@@ -103,12 +154,15 @@
             <div class="space-y-3">
                 <!-- Deal Header Info -->
                 <div class="flex items-start justify-between gap-3">
-                    <div class="w-16 h-16 rounded-xl bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0 flex items-center justify-center p-1">
+                    <div class="flex items-start gap-2">
+                        <input type="checkbox" value="{{ $deal->id }}" x-model="selectedIds" class="deal-checkbox mt-1 rounded border-slate-300 text-red-600 focus:ring-red-500">
+                        <div class="w-16 h-16 rounded-xl bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0 flex items-center justify-center p-1">
                         @if($deal->image_path)
-                            <img src="{{ $deal->image_path }}" class="w-full h-full object-contain" onerror="this.src='https://via.placeholder.com/150?text=No+Image'">
+                            <img src="{{ $deal->image_path }}" class="w-full h-full object-contain" onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}'">
                         @else
                             <i data-lucide="image" class="w-6 h-6 text-slate-300"></i>
                         @endif
+                        </div>
                     </div>
                     <div class="text-right">
                         <div class="text-lg font-black text-slate-900 tracking-tight">₹{{ number_format($deal->discounted_price, 2) }}</div>
@@ -234,6 +288,16 @@
                         <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                     </button>
                 </form>
+
+                @php
+                    $shareText = "🔥 " . $deal->title . "\n"
+                        . "💰 Deal Price: ₹" . number_format($deal->discounted_price)
+                        . ($deal->original_price > $deal->discounted_price ? " (MRP ₹" . number_format($deal->original_price) . ", " . round((($deal->original_price - $deal->discounted_price) / $deal->original_price) * 100) . "% OFF)" : "")
+                        . "\n🛒 Buy: " . route('deal.redirect', $deal->hash_id);
+                @endphp
+                <button type="button" onclick="navigator.clipboard.writeText(@js($shareText)); alert('Copied WhatsApp / Telegram text!');" title="Copy WhatsApp / Telegram share text" class="p-1.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors">
+                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                </button>
 
                 <form action="{{ route('admin.deals.duplicate', $deal->id) }}" method="POST" title="Duplicate deal">
                     @csrf
