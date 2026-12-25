@@ -30,7 +30,10 @@ class Category extends Model
         $name = strtolower($this->name ?? '');
         $slug = strtolower($this->slug ?? '');
 
-        if (str_contains($name, 'electronic') || str_contains($name, 'gadget') || str_contains($name, 'mobile') || str_contains($slug, 'tech')) {
+        if (str_contains($name, 'mobile') || str_contains($name, 'phone') || str_contains($slug, 'mobile')) {
+            return '📱';
+        }
+        if (str_contains($name, 'electronic') || str_contains($name, 'gadget') || str_contains($slug, 'tech')) {
             return '💻';
         }
         if (str_contains($name, 'fashion') || str_contains($name, 'apparel') || str_contains($name, 'cloth') || str_contains($name, 'shoe')) {

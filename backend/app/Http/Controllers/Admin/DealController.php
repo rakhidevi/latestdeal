@@ -25,8 +25,9 @@ class DealController extends Controller
         $status = $request->get('status', 'active');
         $search = $request->get('search', '');
         $sortBy = $request->get('sort_by', 'created_at');
-        
-        $data = $this->dealAdminService->getDealsCatalogData($status, $search, $sortBy);
+        $health = $request->get('health', '');
+
+        $data = $this->dealAdminService->getDealsCatalogData($status, $search, $sortBy, $health);
 
         return view('admin.deals', $data);
     }
@@ -252,7 +253,50 @@ class DealController extends Controller
     public function purgeIllegal()
     {
         $count = $this->dealAdminService->purgeIllegalDeals();
-        
+
         return back()->with('success', "Purged {$count} illegal/pirated deals.");
+    }
+
+    public function bulkAction(Request $request)
+    {
+        $validated = $request->validate([
+            'action' => 'required|in:publish,unpublish,expire,delete',
+            'deal_ids' => 'required|array|min:1',
+            'deal_ids.*' => 'integer|exists:deals,id',
+        ]);
+
+        $ids = $validated['deal_ids'];
+        $deals = Deal::whereIn('id', $ids)->get();
+        $count = 0;
+
+        foreach ($deals as $deal) {
+            if ($validated['action'] === 'publish') {
+                $this->dealAdminService->updateDealStatus($deal, 'active');
+            } elseif ($validated['action'] === 'unpublish') {
+                $this->dealAdminService->updateDealStatus($deal, 'pending');
+            } elseif ($validated['action'] === 'expire') {
+                $deal->update([
+                    'status' => 'expired',
+                    'editorial_status' => Deal::STATUS_ARCHIVED,
+                ]);
+            } elseif ($validated['action'] === 'delete') {
+                $this->dealAdminService->destroyDeal($deal);
+            }
+            $count++;
+        }
+
+        \Illuminate\Support\Facades\Cache::forget('welcome_page_data');
+        \Illuminate\Support\Facades\Cache::forget('popular_categories_home');
+        \Illuminate\Support\Facades\Cache::forget('popular_merchants_home');
+        \Illuminate\Support\Facades\Cache::forget('popular_brands_home');
+
+        $labels = [
+            'publish' => 'published',
+            'unpublish' => 'moved to pending',
+            'expire' => 'marked expired',
+            'delete' => 'deleted',
+        ];
+
+        return back()->with('success', "Bulk action complete: {$count} deal(s) {$labels[$validated['action']]}.");
     }
 }

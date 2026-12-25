@@ -19,7 +19,7 @@
                 <span class="text-3xl p-3 bg-gray-50 dark:bg-slate-800 rounded-xl group-hover:scale-110 transition transform">{{ $merchant->icon }}</span>
                 <div>
                     <h3 class="text-base font-bold text-gray-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 transition">{{ $merchant->name }}</h3>
-                    <span class="text-xs text-gray-400 dark:text-slate-500">{{ $merchant->deal_count }} active deals</span>
+                    <span class="text-xs text-gray-400 dark:text-slate-500">{{ (int) $merchant->deal_count }} active {{ \Illuminate\Support\Str::plural('deal', (int) $merchant->deal_count) }}</span>
                 </div>
             </div>
             <span class="text-gray-300 dark:text-slate-600 group-hover:text-red-600 dark:group-hover:text-red-400 text-lg font-bold transition">→</span>

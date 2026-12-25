@@ -246,6 +246,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::put('/deals/{deal}/status', [\App\Http\Controllers\Admin\DealController::class, 'updateStatus'])->name('admin.deals.status');
     Route::delete('/deals/{deal}', [\App\Http\Controllers\Admin\DealController::class, 'destroy'])->name('admin.deals.destroy');
     Route::delete('/deals-purge-illegal', [\App\Http\Controllers\Admin\DealController::class, 'purgeIllegal'])->name('admin.deals.purge-illegal');
+    Route::post('/deals/bulk-action', [\App\Http\Controllers\Admin\DealController::class, 'bulkAction'])->name('admin.deals.bulk-action');
 
     // Admin Review Queue
     Route::get('/deals/review-queue', [\App\Http\Controllers\Admin\ReviewQueueController::class, 'index'])->name('admin.deals.review-queue');

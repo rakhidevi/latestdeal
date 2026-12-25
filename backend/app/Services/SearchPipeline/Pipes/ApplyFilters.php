@@ -36,11 +36,13 @@ class ApplyFilters
         }
 
         // Merchant Filter
-        if (!empty($filters['merchant_id'])) {
+        if (!empty($filters['merchant_ids']) && is_array($filters['merchant_ids'])) {
+            $query->whereIn('merchant_id', $filters['merchant_ids']);
+        } elseif (!empty($filters['merchant_id'])) {
             $query->where('merchant_id', $filters['merchant_id']);
         } elseif (!empty($filters['merchant_slug'])) {
             $query->whereHas('merchant', function($q) use ($filters) {
-                $q->where('name', 'like', $filters['merchant_slug']); 
+                $q->where('name', 'like', $filters['merchant_slug']);
             });
         }
 
@@ -91,9 +93,31 @@ class ApplyFilters
             }
         }
 
-        // Tags (e.g., 'ai-picks', 'trending', 'price-drops')
+        // Tags (e.g., 'ai-picks', 'trending', 'flash-sales', 'coupons')
         if (!empty($filters['tag'])) {
-            if (!in_array($filters['tag'], ['ai-picks', 'trending'])) { // Special tags handled by ranking or dedicated routes
+            if ($filters['tag'] === 'coupons') {
+                $query->where(function ($q) {
+                    $q->where(function ($c) {
+                        $c->whereNotNull('coupon_code')->where('coupon_code', '!=', '');
+                    })->orWhere(function ($p) {
+                        $p->whereNotNull('promo_code')->where('promo_code', '!=', '');
+                    })->orWhereHas('tags', function ($t) {
+                        $t->where('slug', 'coupons');
+                    });
+                });
+            } elseif ($filters['tag'] === 'flash-sales') {
+                $hasCol = \Illuminate\Support\Facades\Schema::hasColumn('deals', 'discount_percentage');
+                $query->where(function ($q) use ($hasCol) {
+                    if ($hasCol) {
+                        $q->where('discount_percentage', '>=', 40);
+                    } else {
+                        $q->whereRaw('(CASE WHEN original_price > 0 THEN ((original_price - discounted_price) / original_price * 100) ELSE 0 END) >= 40');
+                    }
+                    $q->orWhereHas('tags', function ($t) {
+                        $t->where('slug', 'flash-sales');
+                    });
+                });
+            } elseif (!in_array($filters['tag'], ['ai-picks', 'trending'])) {
                 $query->whereHas('tags', function($q) use ($filters) {
                     $q->where('slug', $filters['tag']);
                 });

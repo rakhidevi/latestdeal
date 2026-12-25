@@ -77,12 +77,19 @@ class AppServiceProvider extends ServiceProvider
 
                     $categories = collect();
                     if ($categoriesTableExists) {
-                        $catQuery = \App\Models\Category::whereNotIn('slug', ['general', 'uncategorized', 'all-other-categories'])
-                            ->whereNotIn('name', ['General', 'Uncategorized', 'uncategorized', 'All Other Categories']);
-                        if (\Illuminate\Support\Facades\Schema::hasColumn('categories', 'deal_count')) {
-                            $catQuery->where('deal_count', '>', 0)->orderBy('deal_count', 'desc');
-                        }
-                        $categories = $catQuery->take(7)->get();
+                        $categories = \App\Models\Category::whereNotIn('slug', ['general', 'uncategorized', 'all-other-categories'])
+                            ->whereNotIn('name', ['General', 'Uncategorized', 'uncategorized', 'All Other Categories'])
+                            ->where('slug', 'NOT LIKE', '%.url%')
+                            ->withCount(['deals as active_deals_count' => fn($q) => $q->publishable()->where('status', 'active')])
+                            ->get()
+                            ->filter(fn($c) => ($c->active_deals_count ?? 0) > 0)
+                            ->map(function ($c) {
+                                $c->deal_count = (int) $c->active_deals_count;
+                                return $c;
+                            })
+                            ->sortByDesc('deal_count')
+                            ->take(7)
+                            ->values();
                     }
 
                     $heroDeals = collect();

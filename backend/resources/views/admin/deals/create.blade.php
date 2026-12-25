@@ -107,7 +107,7 @@
 
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">Target Product URL <span class="text-red-500">*</span></label>
-                    <input type="url" name="url" value="{{ old('url') }}" required placeholder="https://www.amazon.in/dp/..." class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all">
+                    <input type="url" name="url" value="{{ old('url', request('url')) }}" required placeholder="https://www.amazon.in/dp/..." class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all">
                     <p class="text-xs text-slate-500 mt-1">Affiliate tag will be injected automatically upon user redirection.</p>
                 </div>
             </div>

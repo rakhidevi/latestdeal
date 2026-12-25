@@ -192,7 +192,7 @@ class BrowseController extends Controller
 
                 ->where('slug', 'NOT LIKE', '%"%')
 
-                ->withCount(['deals as active_deals_count' => fn($q) => $q->where('status', 'active')])
+                ->withCount(['deals as active_deals_count' => fn($q) => $q->publishable()->where('status', 'active')])
 
                 ->get()
 
@@ -235,23 +235,25 @@ class BrowseController extends Controller
 
 
         $merchants = \Illuminate\Support\Facades\Cache::remember('popular_merchants_home', 300, function () {
-
-            return \App\Models\Merchant::whereNotNull('name')
-
+            $raw = \App\Models\Merchant::whereNotNull('name')
                 ->where('name', '!=', '')
-
                 ->where('name', 'NOT LIKE', '%.url%')
-
-                ->withCount(['deals as active_deals_count' => fn($q) => $q->where('status', 'active')])
-
+                ->withCount(['deals as active_deals_count' => fn($q) => $q->publishable()->where('status', 'active')])
                 ->get()
+                ->filter(fn($m) => !empty($m->name) && (($m->active_deals_count ?? 0) > 0));
 
-                ->filter(fn($m) => !empty($m->name) && (($m->active_deals_count ?? 0) > 0))
-
+            return $raw
+                ->groupBy(function ($m) {
+                    $k = strtolower(trim((string) $m->name));
+                    return str_contains($k, 'amazon') ? 'amazon' : $k;
+                })
+                ->map(function ($group) {
+                    $preferred = $group->first(fn($m) => str_contains(strtolower((string) $m->name), 'india')) ?? $group->first();
+                    $preferred->active_deals_count = (int) $group->sum('active_deals_count');
+                    return $preferred;
+                })
                 ->sortByDesc('active_deals_count')
-
                 ->values();
-
         });
 
 
@@ -268,7 +270,7 @@ class BrowseController extends Controller
 
                 ->whereNotIn('slug', ['amazon', 'flipkart', 'myntra', 'croma', 'reliance-digital'])
 
-                ->withCount(['deals as active_deals_count' => fn($q) => $q->where('status', 'active')])
+                ->withCount(['deals as active_deals_count' => fn($q) => $q->publishable()->where('status', 'active')])
 
                 ->get()
 
@@ -374,7 +376,7 @@ class BrowseController extends Controller
 
             ['title' => 'Home', 'url' => '/'],
 
-            ['title' => 'Categories', 'url' => '#'],
+            ['title' => 'Categories', 'url' => route('directory.categories')],
 
             ['title' => $category->name, 'url' => ''],
 
@@ -448,16 +450,14 @@ class BrowseController extends Controller
 
 
 
-        // Brand ID filter or string fallback
-
-        $query->where(function ($q) use ($brand, $slug) {
-
+        // Brand ID filter or exact brand string fallback (never pollute with generic merchant names in title)
+        $disallowedBrandSlugs = ['amazon', 'amazon-in', 'amazon-india', 'flipkart', 'myntra', 'ajio', 'meesho', 'croma', 'reliance-digital'];
+        $query->where(function ($q) use ($brand, $slug, $disallowedBrandSlugs) {
             $q->where('brand_id', $brand->id)
-
-              ->orWhere('brand', 'LIKE', '%' . $slug . '%')
-
-              ->orWhere('title', 'LIKE', '%' . $slug . '%');
-
+              ->orWhere('brand', 'LIKE', '%' . $brand->name . '%');
+            if (!in_array(strtolower($slug), $disallowedBrandSlugs, true)) {
+                $q->orWhere('title', 'LIKE', '%' . str_replace('-', ' ', $slug) . '%');
+            }
         });
 
 
@@ -500,7 +500,7 @@ class BrowseController extends Controller
 
             ['title' => 'Home', 'url' => '/'],
 
-            ['title' => 'Brands', 'url' => '#'],
+            ['title' => 'Brands', 'url' => route('directory.brands')],
 
             ['title' => $brand->name, 'url' => ''],
 
@@ -606,11 +606,15 @@ class BrowseController extends Controller
 
         
 
-        $filters = array_merge($request->all(), ['merchant_slug' => $merchant->name]); 
+        $filters = array_merge($request->all(), ['merchant_slug' => $merchant->name]);
 
-        
-
-        $filters['merchant_id'] = $merchant->id;
+        // Group duplicate merchant records (e.g. "Amazon" + "Amazon India") so clicking shows ALL matching deals
+        if (str_contains(strtolower($slug), 'amazon')) {
+            $matchingIds = Merchant::where('name', 'like', '%amazon%')->pluck('id')->all();
+        } else {
+            $matchingIds = Merchant::whereRaw('LOWER(TRIM(name)) = ?', [strtolower(trim((string) $merchant->name))])->pluck('id')->all();
+        }
+        $filters['merchant_ids'] = !empty($matchingIds) ? $matchingIds : [$merchant->id];
 
         $deals = $this->pipeline->search($filters);
 
@@ -622,7 +626,7 @@ class BrowseController extends Controller
 
             ['title' => 'Home', 'url' => '/'],
 
-            ['title' => 'Merchants', 'url' => '#'],
+            ['title' => 'Merchants', 'url' => route('directory.merchants')],
 
             ['title' => $merchant->name, 'url' => ''],
 
@@ -796,27 +800,11 @@ class BrowseController extends Controller
 
         $deals = $this->pipeline->search($filters);
 
-
-
-        // Fallback: If no deals match exact discount tier, return top discounted deals sorted by discount percentage
-
-        if ($deals->isEmpty() && isset($filters['discount_range'])) {
-
-            unset($filters['discount_range'], $filters['discount_min'], $filters['discount_max']);
-
-            $filters['sort'] = 'discount';
-
-            $deals = $this->pipeline->search($filters);
-
-        }
-
-
-
         $breadcrumbs = $this->breadcrumbService->generate([
 
             ['title' => 'Home', 'url' => '/'],
 
-            ['title' => isset($filters['max_price']) ? 'Budget Deals' : 'Discounts', 'url' => '#'],
+            ['title' => isset($filters['max_price']) ? 'Budget Deals' : 'Discounts', 'url' => route('deals.discount', 'all')],
 
             ['title' => $pageTitle, 'url' => ''],
 
