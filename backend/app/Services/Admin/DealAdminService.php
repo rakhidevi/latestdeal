@@ -9,17 +9,33 @@ class DealAdminService
     /**
      * Get deals with filtering and counts for the admin catalog.
      */
-    public function getDealsCatalogData($status, $search, $sortBy = 'created_at')
+    public function getDealsCatalogData($status, $search, $sortBy = 'created_at', $health = '')
     {
-        $query = Deal::with(['merchant', 'category', 'guideArticle'])->where('status', $status);
-        
+        $query = Deal::with(['merchant', 'category', 'guideArticle', 'brandRelation']);
+
+        if ($status === 'expired') {
+            $query->whereIn('status', ['expired', 'out_of_stock']);
+        } elseif ($status !== 'all') {
+            $query->where('status', $status);
+        }
+
         if (!empty($search)) {
             $query->where(function($q) use ($search) {
                 $q->where('title', 'like', '%' . $search . '%')
                   ->orWhere('url', 'like', '%' . $search . '%');
             });
         }
-        
+
+        if ($health === 'stale') {
+            $query->where('updated_at', '<', now()->subDays(7));
+        } elseif ($health === 'suspicious_mrp') {
+            $query->where('discount_percentage', '>=', 80);
+        } elseif ($health === 'missing_image') {
+            $query->where(fn($q) => $q->whereNull('image_path')->orWhere('image_path', ''));
+        } elseif ($health === 'missing_brand') {
+            $query->whereNull('brand_id');
+        }
+
         if ($sortBy === 'updated_at') {
             $query->orderBy('updated_at', 'desc');
         } elseif ($sortBy === 'discount') {
@@ -27,13 +43,21 @@ class DealAdminService
         } else {
             $query->orderBy('created_at', 'desc');
         }
-        
+
         $deals = $query->paginate(20)->withQueryString();
-        
+
         $counts = [
             'pending' => Deal::where('status', 'pending')->count(),
             'active' => Deal::where('status', 'active')->count(),
             'rejected' => Deal::where('status', 'rejected')->count(),
+            'expired' => Deal::whereIn('status', ['expired', 'out_of_stock'])->count(),
+        ];
+
+        $healthCounts = [
+            'stale' => Deal::where('status', 'active')->where('updated_at', '<', now()->subDays(7))->count(),
+            'suspicious_mrp' => Deal::where('status', 'active')->where('discount_percentage', '>=', 80)->count(),
+            'missing_image' => Deal::where('status', 'active')->where(fn($q) => $q->whereNull('image_path')->orWhere('image_path', ''))->count(),
+            'missing_brand' => Deal::where('status', 'active')->whereNull('brand_id')->count(),
         ];
 
         $illegalCount = $this->countIllegalDeals();
@@ -48,7 +72,7 @@ class DealAdminService
             })->filter()->unique()->values();
         });
 
-        return compact('deals', 'status', 'counts', 'search', 'sortBy', 'illegalCount', 'uniqueDomains');
+        return compact('deals', 'status', 'counts', 'health', 'healthCounts', 'search', 'sortBy', 'illegalCount', 'uniqueDomains');
     }
 
     /**

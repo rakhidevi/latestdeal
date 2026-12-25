@@ -91,13 +91,13 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">Amazon India Associate Tag</label>
-                    <input type="text" name="amazon_associate_tag" value="{{ $settings['amazon_associate_tag'] ?? 'latestdeal03-21' }}" placeholder="e.g. yourtag-21" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none font-mono">
+                    <input type="text" name="amazon_associate_tag" value="{{ $settings['amazon_associate_tag'] ?? 'kridaymart-21' }}" placeholder="e.g. kridaymart-21" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none font-mono">
                     <span class="text-[11px] text-slate-400">Injected as `tag=yourtag-21` into amazon.in links</span>
                 </div>
 
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">Flipkart Affiliate Tracking ID</label>
-                    <input type="text" name="flipkart_affiliate_id" value="{{ $settings['flipkart_affiliate_id'] ?? 'latestdeal' }}" placeholder="e.g. aff_id" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none font-mono">
+                    <input type="text" name="flipkart_affiliate_id" value="{{ $settings['flipkart_affiliate_id'] ?? '' }}" placeholder="e.g. aff_id" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none font-mono">
                     <span class="text-[11px] text-slate-400">Injected as `affid=aff_id` into flipkart.com links</span>
                 </div>
 

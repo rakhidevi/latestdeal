@@ -3,6 +3,55 @@
 @section('title', 'Admin Dashboard & User Intelligence Center')
 
 @section('content')
+@if(isset($syncHealth))
+<!-- Ingestion & Catalog Health Banner (impossible to miss stale data or missing worker key) -->
+<div class="mb-8 rounded-3xl p-6 border shadow-lg {{ $syncHealth['is_stale'] || !$syncHealth['worker_key_set'] ? 'bg-gradient-to-r from-red-50 to-amber-50 border-red-200' : 'bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200' }}">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider {{ $syncHealth['is_stale'] ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white' }}">
+                    <span class="w-2 h-2 rounded-full bg-white"></span>
+                    {{ $syncHealth['is_stale'] ? 'Sync Stale' : 'Sync Healthy' }}
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold {{ $syncHealth['worker_key_set'] ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800' }}">
+                    {{ $syncHealth['worker_key_set'] ? 'Worker Key: Configured' : 'Worker Key: Missing in .env' }}
+                </span>
+            </div>
+            <h2 class="text-lg font-bold text-slate-800">
+                Last deal created: <span class="text-slate-900">{{ $syncHealth['last_deal_human'] }}</span>
+                <span class="text-sm font-normal text-slate-500">· Last update: {{ $syncHealth['last_sync_human'] }} · {{ $syncHealth['deals_7d'] }} deals in 7d</span>
+            </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('admin.deals', ['status' => 'active']) }}" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-sm">
+                Active: {{ $syncHealth['active_deals'] }}
+            </a>
+            <a href="{{ route('admin.deals', ['status' => 'active', 'health' => 'stale']) }}" class="px-3 py-2 bg-white border {{ $syncHealth['stale_deals'] > 0 ? 'border-amber-300 text-amber-800' : 'border-slate-200 text-slate-700' }} rounded-xl text-xs font-bold hover:bg-amber-50 shadow-sm">
+                Stale (&gt;7d): {{ $syncHealth['stale_deals'] }}
+            </a>
+            <a href="{{ route('admin.deals', ['status' => 'active', 'health' => 'suspicious_mrp']) }}" class="px-3 py-2 bg-white border {{ $syncHealth['suspicious_mrp'] > 0 ? 'border-red-300 text-red-700' : 'border-slate-200 text-slate-700' }} rounded-xl text-xs font-bold hover:bg-red-50 shadow-sm">
+                80%+ Off: {{ $syncHealth['suspicious_mrp'] }}
+            </a>
+            <a href="{{ route('admin.deals', ['status' => 'active', 'health' => 'missing_image']) }}" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-sm">
+                No Image: {{ $syncHealth['missing_image'] }}
+            </a>
+            <a href="{{ route('admin.deals', ['status' => 'active', 'health' => 'missing_brand']) }}" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-sm">
+                No Brand: {{ $syncHealth['missing_brand'] }}
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Add Deal Shortcut -->
+    <form action="{{ route('admin.deals.create') }}" method="GET" class="mt-4 pt-4 border-t border-slate-200/70 flex flex-col sm:flex-row gap-2">
+        <input type="url" name="url" placeholder="Quick add: paste an Amazon / Flipkart product URL..." class="flex-1 px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 shadow-sm">
+        <button type="submit" class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-xl shadow-sm transition whitespace-nowrap">
+            + Add Deal
+        </button>
+    </form>
+</div>
+@endif
+
 <!-- Top Level System Insights Cards -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-10">
     <!-- Queue Backlog Card -->
@@ -240,7 +289,7 @@
         <div class="space-y-4 max-h-80 overflow-y-auto pr-2">
             @forelse($topProducts as $product)
                 <div class="flex items-center justify-between p-4 rounded-xl border border-slate-100 bg-slate-50 hover:bg-slate-100 transition-colors gap-3">
-                    <img src="{{ $product->image_path ? asset($product->image_path) : 'https://picsum.photos/seed/deal-'.$product->id.'/100/100' }}" alt="Product" class="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
+                    <img src="{{ $product->image_path ? asset($product->image_path) : asset('images/product-placeholder.svg') }}" onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}'" alt="Product" class="w-12 h-12 rounded-lg object-contain bg-white p-1 flex-shrink-0" />
                     <div class="flex-1 min-w-0">
                         <p class="font-bold text-slate-800 text-sm truncate" title="{{ $product->title }}">{{ $product->title }}</p>
                     </div>

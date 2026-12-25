@@ -246,11 +246,34 @@ class DashboardService
         $pipelineSetting = Setting::where('key', 'deal_approval_pipeline')->first();
         $pipelineEnabled = $pipelineSetting ? $pipelineSetting->value === 'enabled' : false;
 
+        // Clear Ingestion & Catalog Health summary (prevents silent multi-week outages)
+        $lastDealAt = Deal::max('created_at');
+        $lastUpdatedAt = Deal::max('updated_at');
+        $latestTimestamp = $lastUpdatedAt ?: $lastDealAt;
+        $hoursSinceLast = $latestTimestamp ? \Carbon\Carbon::parse($latestTimestamp)->diffInHours(now()) : null;
+        $workerKey = config('services.worker.key') ?: config('services.worker.api_key') ?: env('WORKER_API_KEY') ?: env('API_KEY');
+
+        $syncHealth = [
+            'last_deal_human' => $lastDealAt ? \Carbon\Carbon::parse($lastDealAt)->diffForHumans() : 'Never',
+            'last_sync_human' => $latestTimestamp ? \Carbon\Carbon::parse($latestTimestamp)->diffForHumans() : 'Never',
+            'hours_since_last' => $hoursSinceLast,
+            'is_stale' => $hoursSinceLast === null || $hoursSinceLast > 24,
+            'worker_key_set' => !empty($workerKey),
+            'active_deals' => Deal::where('status', 'active')->count(),
+            'expired_deals' => Deal::whereIn('status', ['expired', 'out_of_stock'])->count(),
+            'deals_7d' => Deal::where('created_at', '>=', now()->subDays(7))->count(),
+            'stale_deals' => Deal::where('status', 'active')->where('updated_at', '<', now()->subDays(7))->count(),
+            'suspicious_mrp' => Deal::where('status', 'active')->where('discount_percentage', '>=', 80)->count(),
+            'missing_image' => Deal::where('status', 'active')->where(fn($q) => $q->whereNull('image_path')->orWhere('image_path', ''))->count(),
+            'missing_brand' => Deal::where('status', 'active')->whereNull('brand_id')->count(),
+        ];
+
         return compact(
             'stats', 'topSearches', 'recentClicks', 'metrics', 'topProducts', 'scraperStats', 'categoryStats',
             'workerStatuses', 'workersOnline', 'totalWorkers', 'queueCount', 'failedJobs', 'storageUsedPct', 'alerts',
             'dealsToday', 'publishedToday', 'pendingReview', 'totalClicks', 'estimatedEarnings', 'ctr', 'clickStats',
-            'rejectedDeals', 'missingImages', 'merchantStats', 'activityFeed', 'pipelineEnabled', 'reviewQueueAging', 'pipelineMetrics'
+            'rejectedDeals', 'missingImages', 'merchantStats', 'activityFeed', 'pipelineEnabled', 'reviewQueueAging', 'pipelineMetrics',
+            'syncHealth'
         );
     }
 }
