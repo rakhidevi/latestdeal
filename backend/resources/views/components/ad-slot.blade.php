@@ -1,25 +1,77 @@
 @props(['type' => 'horizontal'])
 
-<div {{ $attributes->merge(['class' => 'w-full flex justify-center overflow-hidden']) }}>
-    <div class="bg-gray-50 border border-gray-200 rounded-xl flex flex-col items-center justify-center text-gray-400 text-sm font-medium
-        {{ $type === 'horizontal' ? 'w-full h-24 max-w-4xl' : 'w-full h-64 sm:h-auto sm:aspect-video' }}">
-        
-        <!-- Google AdSense Placeholder -->
-        <span class="mb-2 uppercase tracking-widest text-xs">Advertisement</span>
-        
-        <!-- TODO: Insert actual Google Ads snippet below once AdSense is approved -->
-        <ins class="adsbygoogle"
-             style="display:block"
-             data-ad-client="ca-pub-3274200073613804"
-             data-ad-slot="1289514018"
-             data-ad-format="auto"
-             data-full-width-responsive="true"></ins>
-        <script>
-             (adsbygoogle = window.adsbygoogle || []).push({});
-        </script>
-        <div class="flex items-center gap-2 text-gray-400">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 11V9a2 2 0 00-2-2m2 4v4a2 2 0 104 0v-1m-4-3H9m2 0h4m6 1a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            Google Ads Space
-        </div>
-    </div>
+@php
+    $adClientId = config('services.google.adsense_id');
+    $shouldRenderAds = app()->environment('production') && !empty($adClientId);
+@endphp
+
+@if($shouldRenderAds)
+<div {{ $attributes->merge(['class' => 'ld-ad-wrap w-full flex justify-center overflow-hidden']) }}
+     style="height:0;max-height:0;margin:0;padding:0;overflow:hidden;opacity:0;transition:opacity 0.2s ease;">
+    <ins class="adsbygoogle"
+         style="display:block;width:100%"
+         data-ad-client="{{ $adClientId }}"
+         data-ad-slot="1289514018"
+         data-ad-format="auto"
+         data-full-width-responsive="true"></ins>
+    <script>
+        (function() {
+            var script = document.currentScript;
+            var ins = script && script.previousElementSibling;
+            var wrap = ins && ins.parentElement;
+            if (!ins || !wrap) return;
+
+            var host = window.location.hostname || '';
+            if (host === 'localhost' || host === '127.0.0.1' || host === '::1') {
+                wrap.remove();
+                return;
+            }
+
+            function inspect() {
+                var st = ins.getAttribute('data-ad-status');
+                if (st === 'filled') {
+                    wrap.style.height = 'auto';
+                    wrap.style.maxHeight = 'none';
+                    wrap.style.overflow = 'visible';
+                    wrap.style.margin = '1rem 0';
+                    wrap.style.opacity = '1';
+                    return true;
+                }
+                if (st === 'unfilled') {
+                    wrap.remove();
+                    return true;
+                }
+                return false;
+            }
+
+            var obs = new MutationObserver(function() {
+                if (inspect()) obs.disconnect();
+            });
+            obs.observe(ins, { attributes: true, attributeFilter: ['data-ad-status'] });
+
+            function safePush() {
+                if (!ins.isConnected || ins.dataset.adsbygoogleStatus) return;
+                if (ins.offsetWidth > 0 && wrap.offsetWidth > 0) {
+                    try {
+                        (window.adsbygoogle = window.adsbygoogle || []).push({});
+                    } catch (e) {
+                        wrap.remove();
+                    }
+                }
+                setTimeout(function() {
+                    if (!inspect() && !ins.querySelector('iframe')) {
+                        obs.disconnect();
+                        wrap.remove();
+                    }
+                }, 4000);
+            }
+
+            if (document.readyState === 'complete') {
+                requestAnimationFrame(safePush);
+            } else {
+                window.addEventListener('load', function() { requestAnimationFrame(safePush); }, { once: true });
+            }
+        })();
+    </script>
 </div>
+@endif

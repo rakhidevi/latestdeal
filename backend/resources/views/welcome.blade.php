@@ -330,8 +330,11 @@
                           </span>
                       </div>
 
+                      @php
+                          $cleanEntityHeading = preg_replace('/\s+deals\s*$/i', '', trim((string) $entityName));
+                      @endphp
                       <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
-                          {{ $entityName }} <span class="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-amber-400">Deals & Offers</span>
+                          {{ $cleanEntityHeading ?: $entityName }} <span class="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-amber-400">Deals &amp; Offers</span>
                       </h1>
                       <p class="text-slate-300 text-sm sm:text-base max-w-2xl font-medium">
                           @if($totalDeals > 0)
@@ -722,10 +725,11 @@
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
                 @foreach($merchants->take(6) as $merchantItem)
-                <a href="{{ url('/merchants/' . $merchantItem->slug) }}" 
+                @php $merchantDealCount = (int) ($merchantItem->active_deals_count ?? 0); @endphp
+                <a href="{{ route('deals.merchant', \Illuminate\Support\Str::slug($merchantItem->name)) }}" 
                    class="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 hover:border-red-500/50 rounded-2xl p-3.5 flex flex-col items-center justify-center text-center group hover:shadow-md transition">
                     <span class="text-sm font-black text-gray-800 dark:text-white group-hover:text-red-500 transition line-clamp-1">{{ $merchantItem->name }}</span>
-                    <span class="text-[11px] text-gray-400 dark:text-slate-500 mt-1 font-semibold">{{ $merchantItem->active_deals_count ?? 0 }} active deals</span>
+                    <span class="text-[11px] text-gray-400 dark:text-slate-500 mt-1 font-semibold">{{ $merchantDealCount }} active {{ \Illuminate\Support\Str::plural('deal', $merchantDealCount) }}</span>
                 </a>
                 @endforeach
             </div>

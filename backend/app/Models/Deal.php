@@ -385,7 +385,13 @@ class Deal extends Model
         }
 
         $merchant = $this->merchant;
-        if (!$merchant || empty($merchant->affiliate_param_key) || empty($merchant->store_id)) {
+        $placeholderIds = ['latestdeal', 'latestdeal-21', '1', 'dummy', 'placeholder', 'your-id', 'none', 'n/a'];
+        if (
+            !$merchant
+            || empty($merchant->affiliate_param_key)
+            || empty($merchant->store_id)
+            || in_array(strtolower(trim((string) $merchant->store_id)), $placeholderIds, true)
+        ) {
             return $url;
         }
 
@@ -488,11 +494,17 @@ class Deal extends Model
 
     /**
      * Editor's Pick logic gate.
-     * Must be publishable AND explicitly flagged.
+     * Must be publishable, explicitly flagged, and represent a meaningful discount or top AI score.
      */
     public function isEditorPick(): bool
     {
-        return $this->isPublishable() && $this->is_editor_pick;
+        if (!$this->isPublishable() || !$this->is_editor_pick) {
+            return false;
+        }
+        $discPct = ($this->original_price > 0 && $this->original_price > $this->discounted_price)
+            ? (($this->original_price - $this->discounted_price) / $this->original_price) * 100
+            : 0;
+        return $discPct >= 15 || (int) ($this->ai_score ?? 0) >= 90;
     }
 }
 

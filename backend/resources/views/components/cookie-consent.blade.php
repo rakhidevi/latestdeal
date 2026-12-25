@@ -9,40 +9,43 @@
     }"
      class="relative z-[100]">
 
-    <!-- Cookie Banner -->
+    <!-- Cookie Banner (Compact, non-overlapping) -->
     <div x-show="showCookieBanner"
-         class="fixed bottom-0 inset-x-0 pb-2 sm:pb-5 z-[100]"
+         @keydown.escape.window="if (showPolicyModal) showPolicyModal = false"
+         class="fixed bottom-3 right-3 left-3 sm:left-auto sm:max-w-md z-[100]"
          style="display: none;">
-        <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-            <div class="p-4 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4">
-                <div class="flex-1 flex items-start gap-4">
-                    <span class="flex p-2 rounded-lg bg-slate-800 shrink-0">
-                        <svg class="h-6 w-6 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div class="p-3 sm:p-3.5 rounded-xl bg-slate-900/95 backdrop-blur border border-slate-700/90 shadow-2xl flex flex-col gap-2.5">
+            <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-start gap-2.5 min-w-0">
+                    <span class="flex p-1.5 rounded-lg bg-slate-800 shrink-0 mt-0.5">
+                        <svg class="h-4 w-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
                         </svg>
                     </span>
-                    <div>
-                        <h3 class="font-bold text-white mb-1">Your Privacy Choices</h3>
-                        <p class="text-sm text-slate-300">
-                            We use cookies to improve your experience, personalize content, and analyze our traffic. 
-                            By choosing "Accept All", you agree to our 
-                            <button @click.prevent="showPolicyModal = true; activeTab = 'terms'" class="font-semibold text-red-400 hover:text-red-300 underline">Terms</button> and 
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-white text-xs leading-tight mb-0.5">Your Privacy Choices</h3>
+                        <p class="text-[11px] leading-snug text-slate-300">
+                            We use cookies for site functionality and analytics. See our
+                            <button @click.prevent="showPolicyModal = true; activeTab = 'terms'" class="font-semibold text-red-400 hover:text-red-300 underline">Terms</button> &amp;
                             <button @click.prevent="showPolicyModal = true; activeTab = 'privacy'" class="font-semibold text-red-400 hover:text-red-300 underline">Privacy Policy</button>.
                         </p>
                     </div>
                 </div>
-                
-                <div class="flex flex-wrap items-center justify-center md:justify-end gap-2 w-full md:w-auto shrink-0">
-                    <button @click="accept('all')" class="rounded-lg bg-red-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-600 transition w-full sm:w-auto">
-                        Accept All
-                    </button>
-                    <button @click="accept('mandatory')" class="rounded-lg bg-slate-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-600 transition w-full sm:w-auto border border-slate-600">
-                        Mandatory Only
-                    </button>
-                    <button @click="accept('reject')" class="rounded-lg bg-transparent px-4 py-2.5 text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition w-full sm:w-auto border border-transparent hover:border-slate-700">
-                        Reject All
-                    </button>
-                </div>
+                <button @click="accept('mandatory')" aria-label="Dismiss cookie notice" class="text-slate-400 hover:text-white p-1 -mr-1 -mt-1 shrink-0 transition">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            
+            <div class="flex items-center justify-end gap-1.5">
+                <button @click="accept('reject')" class="rounded-lg bg-transparent px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition border border-slate-700/70">
+                    Reject
+                </button>
+                <button @click="accept('mandatory')" class="rounded-lg bg-slate-700 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-600 transition border border-slate-600">
+                    Essential Only
+                </button>
+                <button @click="accept('all')" class="rounded-lg bg-red-500 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-red-600 transition">
+                    Accept All
+                </button>
             </div>
         </div>
     </div>

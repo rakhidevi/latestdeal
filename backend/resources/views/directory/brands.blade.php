@@ -26,7 +26,7 @@
                 </div>
                 <div>
                     <h3 class="text-base font-bold text-gray-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 transition">{{ $brand->name }}</h3>
-                    <span class="text-xs text-gray-400 dark:text-slate-500">{{ $brand->deal_count }} verified deals</span>
+                    <span class="text-xs text-gray-400 dark:text-slate-500">{{ (int) $brand->deal_count }} verified {{ \Illuminate\Support\Str::plural('deal', (int) $brand->deal_count) }}</span>
                 </div>
             </div>
             <span class="text-gray-300 dark:text-slate-600 group-hover:text-red-600 dark:group-hover:text-red-400 text-lg font-bold transition">→</span>

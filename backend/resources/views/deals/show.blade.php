@@ -100,7 +100,7 @@
             <div class="sticky top-28 flex flex-col gap-6">
                 <!-- Image Container -->
                 <div class="relative group rounded-3xl overflow-hidden bg-white dark:bg-slate-900/60 p-6 sm:p-10 flex items-center justify-center border border-gray-100 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-500 min-h-[300px] md:min-h-[450px]">
-                    <img src="{{ $deal->image_url }}" alt="{{ Str::limit($deal->title, 50) }}" class="max-w-full h-auto max-h-[350px] md:max-h-[400px] object-contain drop-shadow-xl transition-transform duration-700 group-hover:scale-105 mix-blend-multiply dark:mix-blend-normal" onerror="this.onerror=null;this.src='{{ asset('images/logo.png') }}';">
+                    <img src="{{ $deal->image_url }}" alt="{{ Str::limit($deal->title, 50) }}" class="max-w-full h-auto max-h-[350px] md:max-h-[400px] object-contain drop-shadow-xl transition-transform duration-700 group-hover:scale-105 mix-blend-multiply dark:mix-blend-normal" onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}';">
                     
                     @if($deal->original_price > 0 && $deal->original_price > $deal->discounted_price)
                         <div class="absolute top-5 left-5 bg-gradient-to-r from-red-600 to-rose-600 text-white text-sm font-black px-4 py-2 rounded-2xl shadow-lg shadow-red-500/30 transform -rotate-2">
@@ -205,7 +205,7 @@
                         </div>
                         @endif
 
-                        @if($deal->is_editor_pick)
+                        @if($deal->isEditorPick())
                         <div class="mt-2 bg-gradient-to-r from-amber-500/10 to-amber-600/10 backdrop-blur-sm rounded-xl p-4 border border-amber-200 dark:border-amber-900/50">
                             <h4 class="text-xs font-black text-amber-600 dark:text-amber-500 uppercase flex items-center gap-1 mb-1"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg> Editor's Pick</h4>
                             <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">
@@ -250,7 +250,7 @@
             </div>
 
             <div class="flex justify-between items-start gap-4">
-                <h1 class="text-xl sm:text-2xl lg:text-3xl font-black text-gray-900 dark:text-white leading-[1.3] tracking-tight break-all min-w-0">{{ $deal->title }}</h1>
+                <h1 class="text-xl sm:text-2xl lg:text-3xl font-black text-gray-900 dark:text-white leading-[1.3] tracking-tight break-words min-w-0">{{ $deal->title }}</h1>
                 @auth
                     <form action="{{ route('deal.save', $deal->id) }}" method="POST" class="shrink-0 mt-1">
                         @csrf
@@ -423,7 +423,7 @@
                             }
                         </script>
                     @else
-                        <a href="{{ route('deal.redirect', $deal->hash_id) }}" target="_blank" class="inline-flex justify-center items-center w-full sm:w-auto bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white px-8 py-3.5 rounded-xl font-black text-lg transition-all shadow-xl hover:shadow-red-500/30 pulse-btn relative overflow-hidden group">
+                        <a href="{{ route('deal.redirect', $deal->hash_id) }}" target="_blank" rel="nofollow sponsored noopener noreferrer" class="inline-flex justify-center items-center w-full sm:w-auto bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white px-8 py-3.5 rounded-xl font-black text-lg transition-all shadow-xl hover:shadow-red-500/30 pulse-btn relative overflow-hidden group">
                             <span class="relative z-10 flex items-center">
                                 Get Deal Now
                                 <svg class="w-5 h-5 ml-2 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
@@ -512,7 +512,7 @@
                         'price' => $isDealInStock ? (float)$deal->discounted_price : null,
                         'delivery' => $primaryDelivery,
                         'rating' => '4.4',
-                        'url' => $isDealInStock ? $deal->url : null,
+                        'url' => $isDealInStock ? route('deal.redirect', $deal->hash_id) : null,
                         'badge' => $primaryBadge,
                         'availability' => $primaryAvailability,
                         'checked_at' => 'Catalog synced: ' . ($deal->updated_at ? $deal->updated_at->diffForHumans() : 'Recently'),
@@ -595,7 +595,7 @@
                                             <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500">Unverified</div>
                                         </template>
                                         <template x-if="store.url && store.in_stock === true">
-                                            <a :href="store.url" target="_blank" rel="noopener noreferrer nofollow" class="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold hover:underline">View Deal →</a>
+                                            <a :href="store.url" target="_blank" rel="noopener noreferrer nofollow sponsored" class="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold hover:underline">View Deal →</a>
                                         </template>
                                     </div>
                                 </div>

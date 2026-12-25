@@ -16,9 +16,9 @@
   @foreach($deals as $deal)
     <x-deal-card :deal="$deal" />
     
-    @if($loop->iteration % 8 == 0)
-        <!-- In-feed Ad after every 8 deals -->
-        <div class="col-span-full">
+    @if($loop->iteration % 8 == 0 && app()->environment('production') && config('services.google.adsense_id'))
+        <!-- In-feed Ad after every 8 deals (only renders when actually filled) -->
+        <div class="col-span-full empty:hidden">
             <x-ad-banner slot="in-feed" />
         </div>
     @endif

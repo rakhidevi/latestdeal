@@ -32,10 +32,8 @@
     }
 
     if (!$dealEvidence) {
-        if ($discountPct >= 40) {
+        if ($discountPct > 0) {
             $dealEvidence = "{$discountPct}% off MRP";
-        } elseif ($savingsAmt > 0) {
-            $dealEvidence = 'Save ₹' . number_format($savingsAmt);
         } else {
             $dealEvidence = 'Audited deal';
         }
@@ -110,7 +108,7 @@
                     {{ $brandName }}
                 </span>
             @endif
-            <h3 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-red-600 transition-colors line-clamp-2 leading-snug break-words h-9" title="{{ $deal->title }}">
+            <h3 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-red-600 transition-colors line-clamp-2 leading-snug break-words min-h-[2.45rem]" title="{{ $deal->title }}">
                 <a href="{{ $dealUrl }}">{{ $deal->title }}</a>
             </h3>
         </div>
